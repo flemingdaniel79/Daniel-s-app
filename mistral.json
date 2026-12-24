@@ -51,6 +51,7 @@
         "dockerfile": "deploy/docker/Dockerfile.worker"
       },
       "platform": "workflows",
+      "database": "postgres",
       "dev": {
         "startCommand": "bash ../../tools/uv.sh run --all-packages python -m worker.entrypoints.dev"
       }
