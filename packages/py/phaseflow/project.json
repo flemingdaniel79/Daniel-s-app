@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "phaseflow",
+  "projectType": "library",
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bash tools/uv.sh run --no-sync ty check --project packages/py/phaseflow packages/py/phaseflow/src packages/py/phaseflow/tests",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "env RUN_PG_CONTRACT= MISTRAL_SECRETS_ENABLED=false MISTRAL_SDK_TELEMETRY=false bash tools/uv.sh run --no-sync pytest -q -o asyncio_mode=auto packages/py/phaseflow/tests",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "check": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["typecheck", "test"],
+      "options": {
+        "command": "echo \"[check] phaseflow gate passed\"",
+        "cwd": "{workspaceRoot}"
+      }
+    }
+  }
+}

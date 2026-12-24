@@ -7,14 +7,23 @@ from env.api import env as http_env
 from env.logging import env as logging_env
 from env.mistral import env as mistral_env
 from env.telemetry import env as telemetry_env
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from mistralai_capabilities.core.metrics import configure_metrics, shutdown_metrics
-from mistralai_capabilities.core.tracing import TRACES_ENDPOINT, configure_tracing, shutdown_tracing
+from mistralai_capabilities.core.tracing import (
+    TRACES_ENDPOINT,
+    configure_tracing,
+    shutdown_tracing,
+)
 from mistralai_capabilities.fastapi.hooks import FastAPIHooks
 from mistralai_capabilities.fastapi.openapi import operation_id
 from mistralai_capabilities.fastapi.routing import create_api_router
-from opentelemetry.instrumentation.httpx import HTTPX2ClientInstrumentor, HTTPXClientInstrumentor
+from opentelemetry.instrumentation.httpx import (
+    HTTPX2ClientInstrumentor,
+    HTTPXClientInstrumentor,
+)
+from phaseflow.store import PhaseflowError
 from utils.logging import configure_logging
 from utils.mistral import mistral_app_token, mistral_credential_configured
 from utils.telemetry import configure_telemetry, shutdown_telemetry
@@ -104,6 +113,11 @@ def create_app(*, hooks: FastAPIHooks | None = None, router: APIRouter | None = 
     )
     app.state.fastapi_hooks = manager
     manager.configure(app)
+
+    @app.exception_handler(PhaseflowError)
+    async def handle_phaseflow_error(_: Request, error: PhaseflowError) -> JSONResponse:
+        return JSONResponse(status_code=error.status_code, content={"detail": error.message})
+
     app.include_router(router if router is not None else create_api_router("api.routers"))
     app.add_middleware(
         CORSMiddleware,

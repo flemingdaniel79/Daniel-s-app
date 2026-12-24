@@ -29,6 +29,7 @@ members = [
     "cli",
     "db",
     "env",
+    "phaseflow",
     "utils",
     "workflows-app",
 ]
@@ -103,6 +104,7 @@ dependencies = [
     { name = "fastapi", extra = ["standard-no-fastapi-cloud-cli"] },
     { name = "mistralai" },
     { name = "opentelemetry-instrumentation-httpx" },
+    { name = "phaseflow" },
     { name = "pydantic" },
     { name = "utils" },
     { name = "uvicorn", extra = ["standard"] },
@@ -121,6 +123,7 @@ requires-dist = [
     { name = "fastapi", extras = ["standard-no-fastapi-cloud-cli"], specifier = ">=0.143.0" },
     { name = "mistralai", specifier = ">=3.6.0" },
     { name = "opentelemetry-instrumentation-httpx", specifier = ">=0.66b2" },
+    { name = "phaseflow", editable = "packages/py/phaseflow" },
     { name = "pydantic", specifier = ">=2.14.1" },
     { name = "utils", editable = "packages/py/utils" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.54" },
@@ -1500,6 +1503,37 @@ wheels = [
 ]
 
 [[package]]
+name = "phaseflow"
+version = "0.1.0"
+source = { editable = "packages/py/phaseflow" }
+dependencies = [
+    { name = "db" },
+    { name = "pydantic" },
+    { name = "sqlmodel" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "ty" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "db", editable = "packages/py/db" },
+    { name = "pydantic", specifier = ">=2.14.1" },
+    { name = "sqlmodel", specifier = ">=0.0.48" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest", specifier = ">=9.1.1" },
+    { name = "pytest-asyncio", specifier = ">=1.4.0" },
+    { name = "ty", specifier = ">=0.0.86" },
+]
+
+[[package]]
 name = "pluggy"
 version = "1.7.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2420,6 +2454,7 @@ dependencies = [
     { name = "env" },
     { name = "mistralai" },
     { name = "mistralai-workflows", extra = ["mistralai"] },
+    { name = "phaseflow" },
     { name = "pydantic" },
     { name = "structlog" },
     { name = "utils" },
@@ -2437,6 +2472,7 @@ requires-dist = [
     { name = "env", editable = "packages/py/env" },
     { name = "mistralai", specifier = ">=3.6.0" },
     { name = "mistralai-workflows", extras = ["mistralai"], specifier = ">=4.0.2,<5.0.0" },
+    { name = "phaseflow", editable = "packages/py/phaseflow" },
     { name = "pydantic", specifier = ">=2.14.1" },
     { name = "structlog", specifier = ">=25.5.0" },
     { name = "utils", editable = "packages/py/utils" },
