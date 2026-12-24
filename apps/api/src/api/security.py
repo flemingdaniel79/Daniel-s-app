@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 
 from fastapi import Depends, HTTPException
@@ -6,6 +7,8 @@ from phaseflow.schemas import Actor
 from phaseflow.store import ensure_admin
 from utils.mistral import MistralNotConfiguredError, caller_mistral_client
 
+logger = logging.getLogger(__name__)
+
 
 async def require_user() -> Actor:
     try:
@@ -13,7 +16,17 @@ async def require_user() -> Actor:
         identity = await client.beta.users.get_identity_async(
             security={}, timeout_ms=5000
         )
-    except (MistralNotConfiguredError, MistralError) as error:
+    except MistralNotConfiguredError as error:
+        logger.warning("Caller authentication is not configured: %s", error)
+        raise HTTPException(
+            status_code=401, detail="Authenticate through the Mistral Apps gateway"
+        ) from error
+    except MistralError as error:
+        logger.warning(
+            "Caller identity request failed: error_type=%s status_code=%s",
+            type(error).__name__,
+            error.status_code,
+        )
         raise HTTPException(
             status_code=401, detail="Authenticate through the Mistral Apps gateway"
         ) from error

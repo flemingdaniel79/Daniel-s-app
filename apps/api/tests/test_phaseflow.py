@@ -1,17 +1,24 @@
+import asyncio
+import logging
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
 
+import api.security as security_module
+import httpx2
 import pytest
 from api.routers.api.v1 import instances as instances_module
 from api.routers.api.v1 import runs as runs_module
 from api.security import require_user
 from conftest import build_app
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from mistralai.client.errors import MistralError
 from phaseflow import store
 from phaseflow.schemas import Actor, RunResponse, WorkflowResponse
 from phaseflow.store import PhaseflowError
+from utils.mistral import MistralNotConfiguredError
 
 ADMIN = Actor(id="admin-1", email="admin@example.com", is_admin=True)
 NOW = datetime.now(UTC)
@@ -60,6 +67,44 @@ def test_me_and_admin_guard() -> None:
     assert response.json()["is_admin"] is True
     nonadmin = make_client(Actor(id="user-2"))
     assert nonadmin.post("/api/v1/workflows", json={}).status_code == 403
+
+
+def test_missing_caller_configuration_is_logged_without_credentials(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def fail(*, require_caller: bool) -> None:
+        assert require_caller
+        raise MistralNotConfiguredError("No caller credential provider")
+
+    monkeypatch.setattr(security_module, "caller_mistral_client", fail)
+    with caplog.at_level(logging.WARNING, logger=security_module.__name__):
+        with pytest.raises(HTTPException) as caught:
+            asyncio.run(security_module.require_user())
+    assert caught.value.status_code == 401
+    assert "No caller credential provider" in caplog.text
+
+
+def test_identity_error_logs_only_type_and_status(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    raw = httpx2.Response(
+        403,
+        text="sensitive response body",
+        request=httpx2.Request("GET", "https://example.com"),
+    )
+    error = MistralError("sensitive error message", raw, "sensitive response body")
+
+    def fail(*, require_caller: bool) -> None:
+        assert require_caller
+        raise error
+
+    monkeypatch.setattr(security_module, "caller_mistral_client", fail)
+    with caplog.at_level(logging.WARNING, logger=security_module.__name__):
+        with pytest.raises(HTTPException) as caught:
+            asyncio.run(security_module.require_user())
+    assert caught.value.status_code == 401
+    assert "error_type=MistralError status_code=403" in caplog.text
+    assert "sensitive" not in caplog.text
 
 
 def test_workflow_creation_uses_the_admin_store(
