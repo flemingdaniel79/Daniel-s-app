@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 2,
+  "kind": "app",
+  "name": "phaseflow",
+  "deployment": {
+    "organizationId": "010e4b73-8b23-4061-adc8-df08c84d72c6",
+    "workspaceId": "19850368-308b-43c9-ba4c-5cc3d8700c89",
+    "appId": "01a2aa41-39cd-74c3-808d-29dfa8c19452"
+  },
+  "modules": [
+    {
+      "type": "app",
+      "name": "api",
+      "path": "apps/api",
+      "routes": [
+        {
+          "path": "/api"
+        }
+      ],
+      "port": 3000,
+      "serve": "server",
+      "runtime": "python",
+      "build": {
+        "context": ".",
+        "dockerfile": "deploy/docker/Dockerfile.api",
+        "target": "api"
+      },
+      "dev": {
+        "startCommand": "bash ../../tools/uv.sh run --all-packages python -m api.dev",
+        "preStartCommands": [
+          "bash ../../tools/uv.sh run --all-packages python -m cli pre-start"
+        ]
+      },
+      "deploy": {
+        "startCommand": "uv run --frozen --no-dev --no-sync uvicorn api.main:app --host \"$HOST\" --port \"$PORT\" --proxy-headers --timeout-graceful-shutdown 20",
+        "preStartCommands": [
+          "uv run --frozen --no-dev --no-sync python -m cli pre-start"
+        ]
+      }
+    },
+    {
+      "type": "app",
+      "name": "worker",
+      "path": "apps/worker",
+      "routes": [],
+      "port": null,
+      "serve": "worker",
+      "runtime": "python",
+      "build": {
+        "context": ".",
+        "dockerfile": "deploy/docker/Dockerfile.worker"
+      },
+      "platform": "workflows",
+      "database": "postgres",
+      "dev": {
+        "startCommand": "bash ../../tools/uv.sh run --all-packages python -m worker.entrypoints.dev"
+      }
+    },
+    {
+      "type": "app",
+      "name": "web",
+      "path": "apps/web",
+      "routes": [
+        {
+          "path": "/"
+        }
+      ],
+      "port": 3001,
+      "serve": "static",
+      "runtime": "node",
+      "build": {
+        "context": ".",
+        "dockerfile": "deploy/docker/Dockerfile.web",
+        "target": "runtime"
+      },
+      "dev": {
+        "startCommand": "bun run dev"
+      },
+      "deploy": {
+        "startCommand": "node .output/server/index.mjs"
+      }
+    },
+    {
+      "type": "managed",
+      "name": "postgres",
+      "engine": "postgres"
+    }
+  ]
+}

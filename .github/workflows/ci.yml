@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Build, test, and static checks
+    runs-on: ubuntu-latest
+    env:
+      APP_NAME: phaseflow
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@127.0.0.1:5432/postgres
+      MISTRAL_SECRETS_ENABLED: "false"
+      MISTRAL_SDK_TELEMETRY: "false"
+      TEMPORAL_PAYLOAD_ENCRYPTION: "null"
+      TELEMETRY_ENABLED: "false"
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: 0.13.7
+          python-version: "3.14"
+          enable-cache: true
+
+      - name: Install workspace
+        run: bun run install-all
+
+      - name: Run repository checks
+        run: bun run check
+
+      - name: Run test targets
+        run: bun run test
+
+      - name: Check TypeScript and frontend lint
+        run: |
+          bunx tsc --noEmit -p apps/web/tsconfig.json
+          bunx oxlint apps/web/src
+
+      - name: Run Ruff lint
+        run: >-
+          bash tools/uv.sh tool run ruff@0.15.12 check
+          apps/api/src apps/worker/src packages/py/phaseflow/src packages/py/db/src
+          --ignore PLR0402 --ignore BLE001
+
+      - name: Run workflow Semgrep rules
+        run: bunx nx run worker:semgrep
+
+      - name: Apply database migrations
+        run: bash tools/db.sh migrate
+
+      - name: Run Postgres store contract tests
+        run: >-
+          bash tools/uv.sh run --no-sync pytest -q -o asyncio_mode=auto
+          packages/py/phaseflow/tests/test_store_pg.py
+        env:
+          RUN_PG_CONTRACT: "1"
+
+      - name: Run Temporal workflow contract tests
+        run: >-
+          bash tools/uv.sh run --no-sync pytest -q -o asyncio_mode=auto
+          -p mistralai_capabilities.workflows.testing
+          apps/worker/tests/test_transition_workflow.py
+        env:
+          RUN_PG_CONTRACT: "1"
