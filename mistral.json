@@ -4,7 +4,8 @@
   "name": "phaseflow",
   "deployment": {
     "organizationId": "010e4b73-8b23-4061-adc8-df08c84d72c6",
-    "workspaceId": "19850368-308b-43c9-ba4c-5cc3d8700c89"
+    "workspaceId": "19850368-308b-43c9-ba4c-5cc3d8700c89",
+    "appId": "01a2aa41-39cd-74c3-808d-29dfa8c19452"
   },
   "modules": [
     {
