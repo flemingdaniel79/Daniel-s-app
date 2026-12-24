@@ -107,6 +107,52 @@ def test_identity_error_logs_only_type_and_status(
     assert "sensitive" not in caplog.text
 
 
+def test_require_user_sends_both_identity_credential_headers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, Any] = {}
+
+    class Users:
+        async def get_identity_async(
+            self,
+            *,
+            security: dict[str, str],
+            http_headers: dict[str, str],
+            timeout_ms: int,
+        ) -> SimpleNamespace:
+            captured.update(
+                security=security, http_headers=http_headers, timeout_ms=timeout_ms
+            )
+            return SimpleNamespace(
+                id="user-1",
+                email="user@example.com",
+                first_name="Test",
+                last_name="User",
+            )
+
+    client = SimpleNamespace(beta=SimpleNamespace(users=Users()))
+
+    def get_client(*, require_caller: bool) -> SimpleNamespace:
+        assert require_caller
+        return client
+
+    async def ensure(actor: Actor) -> bool:
+        assert actor.id == "user-1"
+        return True
+
+    monkeypatch.setattr(security_module, "caller_mistral_client", get_client)
+    monkeypatch.setattr(security_module, "serving_token", lambda: "test-token")
+    monkeypatch.setattr(security_module, "ensure_admin", ensure)
+    actor = asyncio.run(security_module.require_user())
+    assert actor.id == "user-1"
+    assert actor.is_admin is True
+    assert captured == {
+        "security": {"bearer_user_context_auth": "test-token"},
+        "http_headers": {"x-api-key": "test-token"},
+        "timeout_ms": 5000,
+    }
+
+
 def test_workflow_creation_uses_the_admin_store(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException
 from mistralai.client.errors import MistralError
+from mistralai_capabilities.apps.caller import serving_token
 from phaseflow.schemas import Actor
 from phaseflow.store import ensure_admin
 from utils.mistral import MistralNotConfiguredError, caller_mistral_client
@@ -13,8 +14,13 @@ logger = logging.getLogger(__name__)
 async def require_user() -> Actor:
     try:
         client = caller_mistral_client(require_caller=True)
+        token = serving_token()
+        if token is None:
+            raise MistralNotConfiguredError("No gateway token")
         identity = await client.beta.users.get_identity_async(
-            security={}, timeout_ms=5000
+            security={"bearer_user_context_auth": token},
+            http_headers={"x-api-key": token},
+            timeout_ms=5000,
         )
     except MistralNotConfiguredError as error:
         logger.warning("Caller authentication is not configured: %s", error)
