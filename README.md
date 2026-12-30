@@ -1,5 +1,34 @@
 # Daniel-s-app
 
+## Weather reporter
+
+`weather_reporter.py` is a dependency-free Python 3.10+ script that uses [Open-Meteo](https://open-meteo.com/) to find a city and save its current weather as validated JSON. Review Open-Meteo's usage terms; its standard API is intended for non-commercial use.
+
+### Fetch a weather report
+
+```bash
+python3 weather_reporter.py "Berlin"
+```
+
+The script geocodes the city, requests current weather, validates the response, prints a summary, and writes `weather_report.json` in the current directory. An existing report at the output path is replaced.
+
+Choose a different output path:
+
+```bash
+python3 weather_reporter.py "New York" --output reports/new-york-weather.json
+```
+
+Parent folders are created automatically. City names containing spaces should be quoted. Invalid cities, network errors, malformed JSON, missing fields, invalid coordinates, unexpected units, and unsupported values produce clear errors and a non-zero exit status.
+
+### Python topics demonstrated
+
+- HTTPS GET requests with `urllib.request` and URL-encoded query parameters
+- Chaining geocoding and forecast API requests
+- JSON decoding with `json` and explicit response validation
+- Dataclasses, type hints, custom exceptions, and readable error messages
+- Writing UTF-8 JSON reports with `pathlib`
+- Testing API clients with simulated responses and `unittest.mock`
+
 ## File organizer
 
 `file_organizer.py` is a dependency-free Python script that organizes a mixed folder into `Documents`, `Images`, `Audio`, `Video`, `Archives`, `Code`, and `Other` subfolders. It uses Python 3.10 or newer.
