@@ -1,5 +1,23 @@
 # Daniel-s-app
 
+## Shared file service
+
+`shared_file_service.py` validates completed uploads from an SMB `incoming` folder and serves accepted files through a read-only API bound exclusively to `127.0.0.1`. Approved devices use individual OS accounts and upload `.part` files before renaming them. The initial allowlist supports TXT, CSV, JSON, PDF, PNG, and JPEG files up to 20 MiB, with no overwrites or automatic deletion.
+
+Scan once:
+
+```bash
+python3 shared_file_service.py "/path/to/shared-root" --once
+```
+
+Run the scanner and loopback-only API:
+
+```bash
+python3 shared_file_service.py "/path/to/shared-root" --port 8765
+```
+
+See [SHARED_FILES.md](SHARED_FILES.md) for the architecture, SMB permissions, device workflow, API examples, and security boundaries. The Python service does not configure SMB or NAS accounts.
+
 ## Weather reporter
 
 `weather_reporter.py` is a dependency-free Python 3.10+ script that uses [Open-Meteo](https://open-meteo.com/) to find a city and save its current weather as validated JSON. Review Open-Meteo's usage terms; its standard API is intended for non-commercial use.
